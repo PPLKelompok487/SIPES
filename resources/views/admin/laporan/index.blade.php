@@ -127,17 +127,59 @@
                 </div>
                 <div class="flex items-center gap-4">
                     <!-- Notifications -->
-                    <button class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full transition-all">
-                        <i class="fas fa-bell"></i>
-                        @php
-                            $menungguCount = \App\Models\Report::whereIn('status', ['pending', 'menunggu'])->count();
-                        @endphp
-                        @if($menungguCount > 0)
-                            <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
-                                {{ $menungguCount }}
-                            </span>
-                        @endif
-                    </button>
+                    <div class="relative" id="notifWrapper">
+                        <button id="notifBtn" class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-full transition-all">
+                            <i class="fas fa-bell"></i>
+                            @php
+                                $menungguCount = \App\Models\Report::whereIn('status', ['pending', 'menunggu'])->count();
+                            @endphp
+                            @if($menungguCount > 0)
+                                <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                                    {{ $menungguCount }}
+                                </span>
+                            @endif
+                        </button>
+                        <!-- Notification Dropdown -->
+                        <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+                            <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                                <h3 class="text-sm font-bold text-gray-800">Notifikasi</h3>
+                                @if($menungguCount > 0)
+                                    <span class="text-[10px] font-bold text-white bg-red-500 px-2 py-0.5 rounded-full">{{ $menungguCount }} baru</span>
+                                @endif
+                            </div>
+                            <div class="max-h-72 overflow-y-auto divide-y divide-gray-50">
+                                @php
+                                    $notifReports = \App\Models\Report::whereIn('status', ['pending', 'menunggu'])->latest()->limit(5)->get();
+                                @endphp
+                                @forelse($notifReports as $notif)
+                                    <a href="{{ route('admin.laporan.show', $notif->id) }}" class="flex items-start gap-3 px-4 py-3 hover:bg-green-50 transition-all">
+                                        <div class="w-9 h-9 bg-yellow-100 text-yellow-600 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                                            <i class="fas fa-exclamation-circle text-sm"></i>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-semibold text-gray-800 truncate">Laporan #{{ $notif->id }} Menunggu</p>
+                                            <p class="text-xs text-gray-500 truncate">{{ Str::limit($notif->description, 40) }}</p>
+                                            <p class="text-[10px] text-gray-400 mt-1"><i class="fas fa-clock mr-1"></i>{{ $notif->created_at->diffForHumans() }}</p>
+                                        </div>
+                                    </a>
+                                @empty
+                                    <div class="px-4 py-8 text-center">
+                                        <div class="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-2 text-gray-300">
+                                            <i class="fas fa-bell-slash text-lg"></i>
+                                        </div>
+                                        <p class="text-sm text-gray-400">Tidak ada notifikasi baru</p>
+                                    </div>
+                                @endforelse
+                            </div>
+                            @if($menungguCount > 0)
+                                <div class="px-4 py-3 border-t border-gray-100 bg-gray-50">
+                                    <a href="{{ route('admin.laporan.index', ['status' => 'pending']) }}" class="text-xs font-bold text-green-600 hover:text-green-700 flex items-center justify-center gap-1">
+                                        Lihat Semua Laporan Menunggu <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
                     <div class="h-8 w-px bg-gray-200 mx-1"></div>
                     <!-- User Profile -->
                     <div class="flex items-center gap-3 pl-2">
@@ -314,6 +356,26 @@
                 </div>
             </div>
         </main>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const notifBtn = document.getElementById('notifBtn');
+                const notifDropdown = document.getElementById('notifDropdown');
+                const notifWrapper = document.getElementById('notifWrapper');
+
+                if (notifBtn && notifDropdown) {
+                    notifBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        notifDropdown.classList.toggle('hidden');
+                    });
+
+                    document.addEventListener('click', function(e) {
+                        if (!notifWrapper.contains(e.target)) {
+                            notifDropdown.classList.add('hidden');
+                        }
+                    });
+                }
+            });
+        </script>
     </body>
     </html>
 @else
